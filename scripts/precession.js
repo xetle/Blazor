@@ -8,6 +8,9 @@ const yearsInACentury = 100;
 const daysInAYear = 365;
 const convertSecondsToDays = 86400;
 const sunColor = "yellow";
+const mercurySkipCenturies = 150000;
+const mercuryDaysPerFrame = 5;
+const mercuryDisplayEccentricity = 0.65;
 
 var ellipse_frame_x = 0; // origin of x is at the focus
 var ellipse_frame_y = 0; // origin of y is at the focus
@@ -23,7 +26,6 @@ var daysElapsed;
 var OmegaTotal;
 var lastOrbitCount;
 var orbitCounter;
-var completeOrbits;
 
 
 var apihelion;
@@ -64,9 +66,8 @@ function runAnimation() {
 
     daysElapsed = 0;
     OmegaTotal = 0;
-    lastOrbitCount = 0
+    lastOrbitCount = 0;
     orbitCounter = 0;
-    completeOrbits = 0;
 
     $("#orbitPeriod").html(model.orbitPeriodInDays.toFixed());
 
@@ -76,24 +77,30 @@ function runAnimation() {
     orbitBody();
 }
 
-function drawOsculatingEllipse(x, y, M) {
+function drawOsculatingEllipse(x, y) {
     clearCircularCanvis();
 
-    let x_satellite = canvas_focus_x_coords + x / model.displayScaleFactor;
-    let y_satellite = canvas_focus_y_coords + y / model.displayScaleFactor;
-
-    let semi_major_axis = model.a * 1.2;
-    let semi_minor_axis = model.a * 1.05;
-
-    let adjust_x = semi_major_axis * Math.cos(M)
-    let adjust_y = semi_major_axis * Math.sin(M)
+    const eccentricity = 0.5;
+    const orbitRadius = Math.hypot(x, y);
+    const perihelionAngle = Math.atan2(y, x);
+    const semiMajorAxis = orbitRadius / (1 - eccentricity);
+    const semiMinorAxis = semiMajorAxis * Math.sqrt(1 - eccentricity * eccentricity);
+    const focusX = canvas_focus_x_coords;
+    const focusY = canvas_focus_y_coords;
+    const centerX = focusX - semiMajorAxis * eccentricity * Math.cos(perihelionAngle) / model.displayScaleFactor;
+    const centerY = focusY - semiMajorAxis * eccentricity * Math.sin(perihelionAngle) / model.displayScaleFactor;
 
     circularContext.strokeStyle = "green";
-
     circularContext.beginPath();
-    circularContext.ellipse(x_satellite - adjust_x, y_satellite - adjust_y, semi_major_axis, semi_minor_axis, M, 0, 2 * Math.PI);
+    circularContext.ellipse(
+        centerX,
+        centerY,
+        semiMajorAxis / model.displayScaleFactor,
+        semiMinorAxis / model.displayScaleFactor,
+        perihelionAngle,
+        0,
+        2 * Math.PI);
     circularContext.stroke();
-
 }
 
 function startEllipse() {
@@ -117,6 +124,7 @@ function startEllipse() {
             clearAllCanvases();
 
             modelChosen = $('input[name=model]:checked').val();
+
             if (modelChosen == 'anim') {
                 model = animModel;
             }
@@ -141,10 +149,20 @@ function startEllipse() {
 
             // declaration of variables is important e.g. cannot use e before it is declared
             const centreOfEllipseInCanvas = 300 //
-            canvas_focus_x_coords = centreOfEllipseInCanvas + model.a / model.displayScaleFactor * model.e;
+            const displayEccentricity = modelChosen === 'mercury' ? mercuryDisplayEccentricity : model.e;
+            canvas_focus_x_coords = centreOfEllipseInCanvas + model.a / model.displayScaleFactor * displayEccentricity;
             canvas_focus_y_coords = centreOfEllipseInCanvas;
 
             $("#yearsLabel").html(model.elapsedTimeLabel);
+            if (modelChosen == 'mercury') {
+                $("#model-note").text("The orbit's shape and marker are exaggerated for visibility; the angle and elapsed time remain at the model's scale. This model includes the Sun's oblateness only, not Mercury's total observed precession; animation advances " + mercuryDaysPerFrame + " simulated days per frame and jumps " + mercurySkipCenturies.toLocaleString() + " centuries after each six orbits.");
+            }
+            else if (modelChosen == 'anim') {
+                $("#model-note").text("Illustrative satellite model with an intentionally noticeable precession rate.");
+            }
+            else {
+                $("#model-note").text("The actual orbit is circular; the green osculating ellipse is a visual comparison.");
+            }
             runAnimation();
         });
 
@@ -154,21 +172,35 @@ function startEllipse() {
     });
 }
 
-function drawMajorAxis(context, color) {
+function drawMajorAxis(context, color, angle = 0) {
+    const eccentricity = modelChosen === 'mercury' ? mercuryDisplayEccentricity : model.e;
+    const semiMajorAxis = model.a / model.displayScaleFactor;
+
+    context.save();
+    context.translate(canvas_focus_x_coords, canvas_focus_y_coords);
+    context.rotate(angle);
     context.strokeStyle = color;
-
     context.beginPath();
-    let ax = apihelion.X / model.displayScaleFactor;
-    let ay = apihelion.Y / model.displayScaleFactor;
-
-    let px = perihelion.X / model.displayScaleFactor;
-    let py = perihelion.Y / model.displayScaleFactor;
-
-    context.moveTo(canvas_focus_x_coords + ax, canvas_focus_y_coords + ay);
-
-    context.lineTo(canvas_focus_x_coords + px, canvas_focus_y_coords + py);
-
+    context.moveTo(-semiMajorAxis * (1 + eccentricity), 0);
+    context.lineTo(semiMajorAxis * (1 - eccentricity), 0);
     context.stroke();
+    context.restore();
+}
+
+function drawOrbitEllipse(angle, color, lineWidth) {
+    const eccentricity = mercuryDisplayEccentricity;
+    const semiMajorAxis = model.a / model.displayScaleFactor;
+    const semiMinorAxis = semiMajorAxis * Math.sqrt(1 - eccentricity * eccentricity);
+
+    orbitContext.save();
+    orbitContext.translate(canvas_focus_x_coords, canvas_focus_y_coords);
+    orbitContext.rotate(angle);
+    orbitContext.strokeStyle = color;
+    orbitContext.lineWidth = lineWidth;
+    orbitContext.beginPath();
+    orbitContext.ellipse(-semiMajorAxis * eccentricity, 0, semiMajorAxis, semiMinorAxis, 0, 0, 2 * Math.PI);
+    orbitContext.stroke();
+    orbitContext.restore();
 }
 
 function drawBody(context, x, y, color, radius) {
@@ -182,7 +214,7 @@ function drawBody(context, x, y, color, radius) {
     context.fill();
 }
 
-function calculateE(M) {
+function calculateE(M, eccentricity = model.e, updateDisplay = true) {
     // let seems to be preferred over var
     //https://stackoverflow.com/questions/762011/whats-the-difference-between-using-let-and-var    
     let LOOP_LIMIT = 10;
@@ -193,52 +225,46 @@ function calculateE(M) {
     // iterate until within 10-6
     while (loopCount++ < LOOP_LIMIT) {
         // this should always converge in a small number of iterations - but be paranoid
-        u_next = u + (M - (u - model.e * Math.sin(u))) / (1 - model.e * Math.cos(u));
+        u_next = u + (M - (u - eccentricity * Math.sin(u))) / (1 - eccentricity * Math.cos(u));
         if (Math.abs(u_next - u) < 1E-6)
             break;
         u = u_next;
     }
-    $("#eccentricAnomaly").html(u.toLocaleString());
+    if (updateDisplay) {
+        $("#eccentricAnomaly").html(u.toLocaleString());
+    }
 
     return u;
 }
 
 function orbitBody() {
 
-    if (model.isCircularModel) {
-        let ss = 1;
-    }
-    
-    let changeInDays = 1;
-    daysElapsed += changeInDays;
+    const daysThisFrame = modelChosen === 'mercury' ? mercuryDaysPerFrame : 1;
+    daysElapsed += daysThisFrame;
 
-    // 1) find the relative time in the orbit and convert to Radians
-    let n = 2.0 * Math.PI / model.orbitPeriodInDays; // mean angular velocity = 2*PI/T
-    let M = n * daysElapsed;
-    $("#meanAnomaly").html(M.toLocaleString());
+    let currentOrbitCount = Math.floor(daysElapsed / model.orbitPeriodInDays);
+    const justCompletedOrbit = currentOrbitCount > lastOrbitCount;
 
-    completeOrbits = Math.floor(M / (2 * Math.PI));
-    $("#completeOrbits").html(completeOrbits.toLocaleString());
+    OmegaTotal += model.dOmega * daysThisFrame;
+    if (justCompletedOrbit) {
+        orbitCounter++;
 
-    if (model.skipDays > 0) {
-        // skip days every 6 orbits
-        if (completeOrbits > lastOrbitCount) {
-            orbitCounter++;
-
-            if (orbitCounter == 6) {
-                orbitCounter = 0
-                changeInDays = model.skipDays;
-
-                daysElapsed += changeInDays - 1;
-                M = n * daysElapsed;
-            }
+        if (model.skipDays > 0 && orbitCounter >= 6) {
+            orbitCounter = 0;
+            const skippedDays = model.skipDays - 1;
+            daysElapsed += skippedDays;
+            OmegaTotal += model.dOmega * skippedDays;
+            currentOrbitCount = Math.floor(daysElapsed / model.orbitPeriodInDays);
         }
     }
 
-    lastOrbitCount = completeOrbits;
+    lastOrbitCount = currentOrbitCount;
+    const meanAnomaly = (daysElapsed % model.orbitPeriodInDays) / model.orbitPeriodInDays * 2 * Math.PI;
+    $("#meanAnomaly").html(meanAnomaly.toLocaleString());
+    $("#completeOrbits").html(currentOrbitCount.toLocaleString());
 
     // 2) Seed with mean anomaly and solve Kepler's eqn for E
-    let u = calculateE(M);
+    let u = calculateE(meanAnomaly);
 
     // 2) eccentric anomaly is angle from center of ellipse, not focus (where centerObject is). Convert
     //    to true anomaly, f - the angle measured from the focus. (see Fig 3.2 in Gravity) 
@@ -253,53 +279,42 @@ function orbitBody() {
     ellipse_frame_x = r * cos_f;
     ellipse_frame_y = r * sin_f;
 
-    let dOmega = model.dOmega * changeInDays;
-    OmegaTotal += dOmega;
     $("#Omega").html(convertRadiansToDegrees(OmegaTotal));
 
-    let inertialX = 0;
-    let inertialY = 0;
-
-    if (model.isCircularModel) {
-        inertialX = ellipse_frame_x;
-        inertialY = ellipse_frame_y;
+    let displayX = ellipse_frame_x;
+    let displayY = ellipse_frame_y;
+    if (modelChosen === 'mercury') {
+        const displayEccentricAnomaly = calculateE(meanAnomaly, mercuryDisplayEccentricity, false);
+        const displayCosTrueAnomaly = (Math.cos(displayEccentricAnomaly) - mercuryDisplayEccentricity) / (1 - mercuryDisplayEccentricity * Math.cos(displayEccentricAnomaly));
+        const displaySinTrueAnomaly = (Math.sqrt(1 - mercuryDisplayEccentricity * mercuryDisplayEccentricity) * Math.sin(displayEccentricAnomaly)) / (1 - mercuryDisplayEccentricity * Math.cos(displayEccentricAnomaly));
+        const displayRadius = model.a * (1 - mercuryDisplayEccentricity * mercuryDisplayEccentricity) / (1 + mercuryDisplayEccentricity * displayCosTrueAnomaly);
+        displayX = displayRadius * displayCosTrueAnomaly;
+        displayY = displayRadius * displaySinTrueAnomaly;
     }
-    else {
-        // rotate the ellipse and calculate x and y in the inertial frame of reference
-        let inertialCoords = transformCoords(0, OmegaTotal, ellipse_frame_x, ellipse_frame_y)
-        inertialX = inertialCoords.X;
-        inertialY = inertialCoords.Y;
+
+    let inertialX = displayX;
+    let inertialY = displayY;
+
+    if (!model.isCircularModel) {
+        const visualCoords = transformCoords(0, OmegaTotal, displayX, displayY);
+        inertialX = visualCoords.X;
+        inertialY = visualCoords.Y;
+    }
+
+    if (modelChosen === 'mercury') {
+        clearOrbitCanvis();
+        drawOrbitEllipse(0, "#cbd5e1", 1.5);
+        drawOrbitEllipse(OmegaTotal, "#3154d8", 2);
     }
     drawBody(orbitContext, inertialX, inertialY, "black", 1);
 
     if (model.isCircularModel) {
-        drawOsculatingEllipse(inertialX, inertialY, M);
+        drawOsculatingEllipse(inertialX, inertialY);
     }
-        
+
     clearMajorAxis();
-    rotateAxis(0, dOmega);
-    drawMajorAxis(axisContext, "red");
-
-    if (model.isCircularModel) {
-        redrawTimeout = setTimeout(orbitBody, 100);
-    }
-    else {
-        redrawTimeout = setTimeout(orbitBody, 10);
-    }
-}
-
-function rotateAxis(Omega, omega) {
-    let R0 = [Math.cos(Omega) * Math.cos(omega) - Math.sin(Omega) * Math.sin(omega), -Math.cos(Omega) * Math.sin(omega) - Math.sin(Omega) * Math.cos(omega), 0]
-
-    let R1 = [Math.sin(Omega) * Math.cos(omega) + Math.cos(Omega) * Math.sin(omega), -Math.sin(Omega) * Math.sin(omega) + Math.cos(Omega) * Math.cos(omega), 0]
-
-    let R2 = [0, 0, 1]
-
-    apihelion.X = R0[0] * apihelion.X + R0[1] * apihelion.Y;
-    apihelion.Y = R1[0] * apihelion.X + R1[1] * apihelion.Y;
-
-    perihelion.X = R0[0] * perihelion.X + R0[1] * perihelion.Y;
-    perihelion.Y = R1[0] * perihelion.X + R1[1] * perihelion.Y;
+    drawMajorAxis(axisContext, "#d65b57", OmegaTotal);
+    redrawTimeout = setTimeout(orbitBody, model.isCircularModel ? 100 : 10);
 }
 
 function transformCoords(Omega, omega, x, y) {
@@ -326,12 +341,11 @@ function getMercuryModel() {
     let gm = sunGM_kME6_PerSec2 * 1E6 * convertSecondsToDays * convertSecondsToDays; // units KM and days
     let a = mercurySemiMajorAxis_KmE6 * 1E6 // units KM
 
-    // per day
-    let dOmega = 3 * (2 * Math.PI / mercuryOrbitalPeriod_Days) * sunMeanRadius_Km * sunMeanRadius_Km * -sunJ2 / 2 / (mercurySemiMajorAxis_KmE6 * 1E6) / (mercurySemiMajorAxis_KmE6 * 1E6);
+    // Prograde perihelion precession for an equatorial orbit around an oblate Sun.
+    let dOmega = 3 * (2 * Math.PI / mercuryOrbitalPeriod_Days) * sunMeanRadius_Km * sunMeanRadius_Km * sunJ2 / 2 / (mercurySemiMajorAxis_KmE6 * 1E6) / (mercurySemiMajorAxis_KmE6 * 1E6);
     dOmega = dOmega / Math.pow(1 - Math.pow(mercuryOrbitalEccentricity,2), 2);
 
-    const deltaCenturies = 150000;
-    let skipDays = daysInAYear * yearsInACentury * deltaCenturies;
+    let skipDays = daysInAYear * yearsInACentury * mercurySkipCenturies;
 
     let model = new Model(gm, a, mercuryOrbitalEccentricity, dOmega, (a / 150).toFixed(1), skipDays, true, 'Centuries Elapsed: ', false);
 
@@ -393,6 +407,7 @@ function displayTimeElapsed(daysElapsed, asCenturies) {
 
 function convertRadiansToDegrees(radiansIn) {
 
+    const sign = radiansIn < 0 ? "-" : "";
     var radians = Math.abs(radiansIn)
     var degrees = radians / 2 / Math.PI * 360;
 
@@ -406,7 +421,7 @@ function convertRadiansToDegrees(radiansIn) {
 
     var arcSeconds = seconds.toFixed();
 
-    var result = arcDegrees.toString() + "\xB0 " + arcMinutes + "' " + arcSeconds + "'' ";
+    var result = sign + arcDegrees.toString() + "\xB0 " + arcMinutes + "' " + arcSeconds + "'' ";
 
     return result;
 }
