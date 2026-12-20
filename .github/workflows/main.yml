@@ -16,9 +16,11 @@ jobs:
       with:
         dotnet-version: 10.0.x
       
-    # publishes Blazor project to the release-folder
-    - name: Publish .NET Core Project
-      run: dotnet publish XetleSln.sln -c Release -o release --nologo 
+    # publish only the Blazor app; solution-level output mixes app and test artifacts
+    - name: Publish Blazor WebAssembly app
+      run: dotnet publish BlazorXetle/Xetle.csproj -c Release -o release --nologo
+    - name: Verify published site files
+      run: test -f release/wwwroot/index.html && test -f release/wwwroot/_framework/blazor.webassembly.js
     # add .nojekyll file to tell GitHub pages to not treat this as a Jekyll project. (Allow files and folders starting with an underscore)
     - name: Add .nojekyll file
       run: touch release/wwwroot/.nojekyll  
