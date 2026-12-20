@@ -2,53 +2,120 @@
 
 @inject IJSRuntime JSRuntime
 
-<body>
-    <h1>Apsidal Precession</h1>
-    <p>A satellite will precess around an oblate spheroid. The maths behind why this happens is explained in the pdf below.</p>
+<div class="home-page">
+    <section class="hero-section">
+        <div class="hero-copy">
+            <span class="eyebrow">Orbital mechanics</span>
+            <h1>Apsidal <em>precession</em></h1>
+            <p class="hero-intro">Explore how an orbit rotates around an oblate body, from a simple satellite model to Mercury's slow precession.</p>
+            <div class="hero-actions">
+                <a class="button button-primary" href="pdf/spheroid.pdf" target="_blank" rel="noopener noreferrer">
+                    Read the mathematics
+                    <span aria-hidden="true">&rarr;</span>
+                </a>
+                <a class="button button-secondary" href="seriescalculator">Open calculator</a>
+            </div>
+        </div>
+        <div class="hero-orbit" aria-hidden="true">
+            <span class="orbit orbit-one"></span>
+            <span class="orbit orbit-two"></span>
+            <span class="orbit-center"></span>
+        </div>
+    </section>
 
-    <p>(Keywords : Kaula eccentricity functions apsidal precession inclination spheroid orbital Mercury spin orbit coupling Paul Gerber)</p>
-    <p><a target="_blank" href="pdf/spheroid.pdf">Mathematics behind precession and spin orbit coupling</a></p>
-
-    <h5>Unrelated PDFs</h5>
-
-    <p><a target="_blank" href="pdf/Greens_Function.pdf">Notes on Greens Functions</a></p>
-
-    <p><a target="_blank" href="pdf/Weber.pdf">Notes on Weber Electrodynamics</a></p>
-
-    <p><a target="_blank" href="pdf/Dirac.pdf">Notes on Dirac Equation</a></p>
-
-    <div class="pure-g">
-        <div class="pure-u-lg-1-2 pure-u-1 pure-u-md-1">
-
-            <canvas id="backgroundCanvas" width="800" height="800"
-                    style="position; left: 0; top: 50; z-index: 0;"></canvas>
-            <canvas id="axisCanvas" width="800" height="800"
-                    style="position: absolute; left: 0; top: 50; z-index: 1;"></canvas>
-            <canvas id="orbitCanvas" width="800" height="800"
-                    style="position: absolute; left: 0; top: 50; z-index: 2;"></canvas>
-            <canvas id="circularCanvas" width="800" height="800"
-                    style="position: absolute; left: 0; top: 50; z-index: 3;"></canvas>
+    <section class="simulation-section" aria-labelledby="simulation-title">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Interactive model</span>
+                <h2 id="simulation-title">Watch the orbit evolve</h2>
+            </div>
+            <span class="live-indicator"><span></span> Simulation live</span>
         </div>
 
-        <div class="pure-u-lg-1-2 pure-u-1 pure-u-md-1">
-            <input type="radio" name="model" value="anim"><span> Model (Satellite orbits in ellipse and the ellipse rotates)</span><br>
-            <input type="radio" name="model" value="mercury"><span> Mercury (precession due to Sun oblateness)</span><br>
-            <input type="radio" name="model" value="circular"><span> Circular (Actual satellite orbit - the circle. Osculating elliptical orbit - exaggerated - if the disturbing potential were to disappear)</span><br><br>
-            <br>
-            <div> Circular (Actual satellite orbit - the circle. Osculating elliptical orbit - exaggerated - if the disturbing potential were to disappear)</div>
+        <div class="simulation-grid">
+            <div class="visualization-card">
+                <div class="canvas-wrap">
+                    <canvas id="backgroundCanvas" width="800" height="800"></canvas>
+                    <canvas id="axisCanvas" width="800" height="800"></canvas>
+                    <canvas id="orbitCanvas" width="800" height="800"></canvas>
+                    <canvas id="circularCanvas" width="800" height="800"></canvas>
+                </div>
+            </div>
 
-            <p>The animation shows the satellite traversing along an ellipse BUT the ellipse is rotating (precessing)</p>
-            <p>Mean Anomaly M (radians): <span id="meanAnomaly"></span></p>
-            <p>Eccentic Anomaly E (radians): <span id="eccentricAnomaly"></span></p>
-            <p>Orbit Period (days): <span id="orbitPeriod"></span></p>
-            <p><span id="yearsLabel">Years Elapsed: </span><span id="years"></span></p>
-            <p>Precession Angle: <span id="Omega"></span></p>
-            <p>Number of Complete Orbits: <span id="completeOrbits"></span></p>
+            <aside class="simulation-controls">
+                <fieldset class="model-picker">
+                    <legend>Choose a model</legend>
 
+                    <label class="model-option">
+                        <input type="radio" name="model" value="anim">
+                        <span class="radio-control"></span>
+                        <span>
+                            <strong>Satellite</strong>
+                            <small>The ellipse rotates as the satellite orbits</small>
+                        </span>
+                    </label>
+
+                    <label class="model-option">
+                        <input type="radio" name="model" value="mercury">
+                        <span class="radio-control"></span>
+                        <span>
+                            <strong>Mercury</strong>
+                            <small>Precession caused by solar oblateness</small>
+                        </span>
+                    </label>
+
+                    <label class="model-option">
+                        <input type="radio" name="model" value="circular">
+                        <span class="radio-control"></span>
+                        <span>
+                            <strong>Circular orbit</strong>
+                            <small>Compare the actual circle with the osculating ellipse</small>
+                        </span>
+                    </label>
+                </fieldset>
+
+                <div class="data-panel">
+                    <div class="data-row"><span>Mean anomaly M</span><strong id="meanAnomaly">--</strong></div>
+                    <div class="data-row"><span>Eccentric anomaly E</span><strong id="eccentricAnomaly">--</strong></div>
+                    <div class="data-row"><span>Orbit period</span><strong><span id="orbitPeriod">--</span> days</strong></div>
+                    <div class="data-row"><span id="yearsLabel">Years elapsed</span><strong id="years">--</strong></div>
+                    <div class="data-row"><span>Precession angle</span><strong id="Omega">--</strong></div>
+                    <div class="data-row"><span>Complete orbits</span><strong id="completeOrbits">--</strong></div>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <section class="resources-section" aria-labelledby="resources-title">
+        <div class="section-heading">
+            <div>
+                <span class="eyebrow">Library</span>
+                <h2 id="resources-title">Notes &amp; research</h2>
+            </div>
         </div>
 
-    </div>
-</body>
+        <div class="resource-grid">
+            <a class="resource-card featured" href="pdf/spheroid.pdf" target="_blank" rel="noopener noreferrer">
+                <span class="resource-type">Orbital mechanics</span>
+                <h3>Precession and spin-orbit coupling</h3>
+                <p>The mathematics behind apsidal precession for oblate spheroids.</p>
+                <span class="resource-link">Open PDF <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="resource-card" href="pdf/Greens_Function.pdf" target="_blank" rel="noopener noreferrer">
+                <span class="resource-type">Mathematics</span><h3>Green's Functions</h3>
+                <span class="resource-link">Open PDF <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="resource-card" href="pdf/Weber.pdf" target="_blank" rel="noopener noreferrer">
+                <span class="resource-type">Electrodynamics</span><h3>Weber Electrodynamics</h3>
+                <span class="resource-link">Open PDF <span aria-hidden="true">&rarr;</span></span>
+            </a>
+            <a class="resource-card" href="pdf/Dirac.pdf" target="_blank" rel="noopener noreferrer">
+                <span class="resource-type">Quantum mechanics</span><h3>The Dirac Equation</h3>
+                <span class="resource-link">Open PDF <span aria-hidden="true">&rarr;</span></span>
+            </a>
+        </div>
+    </section>
+</div>
 
 @code {
     protected override async Task OnInitializedAsync()
