@@ -208,6 +208,8 @@ html, body {
 #circularCanvas { z-index: 3; }
 
 .simulation-controls { display: flex; flex-direction: column; gap: 16px; }
+.model-note { margin: -4px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.model-note { margin: -4px 2px 0; }
 .model-picker { margin: 0; padding: 18px; border: 1px solid var(--line); border-radius: 18px; }
 .model-picker legend { padding: 0 6px; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; }
 .model-option { position: relative; display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: start; padding: 13px 10px; border-radius: 10px; cursor: pointer; }
