@@ -238,7 +238,7 @@ html, body {
 .resource-link { margin-top: auto; color: var(--muted); font-size: 12px; font-weight: 750; }
 .featured .resource-link { color: #fff; }
 
-.site-footer { max-width: 1180px; min-height: 82px; margin: 0 auto; padding: 24px 28px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 12px; }
+.site-footer { max-width: 1180px; min-height: 82px; margin: 0 auto; padding: 24px 28px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font-size: 12px; }
 .site-footer a { color: var(--ink); font-weight: 750; text-decoration: none; }
 
 @media (max-width: 900px) {
