@@ -3,97 +3,105 @@
 @using System.ComponentModel.DataAnnotations
 @inject Calculator Calculator
 
-<h1>Kaula Eccentricity Functions <em>G<sub>lpq</sub></em></h1>
-<a href="https://xetle.com">Xetle Web Site</a>
+<div class="content-page calculator-page">
+    <section class="page-hero calculator-hero">
+        <div>
+            <span class="eyebrow">Orbital mechanics · calculator</span>
+            <h1>Kaula <em>eccentricity functions</em></h1>
+            <p class="page-intro">Generate the truncated series for <em>G<sub>2pq</sub></em> and its corresponding Hansen coefficients.</p>
+        </div>
+        <a class="button button-secondary calculator-reference" href="pdf/spheroid.pdf" target="_blank" rel="noopener noreferrer">
+            Read the derivation <span aria-hidden="true">&rarr;</span>
+        </a>
+    </section>
 
-<p>Calculate eccentricity functions for <em>l=2</em> i.e. <em>G<sub>2pq</sub></em></p>
+    <section class="calculator-layout" aria-label="Eccentricity function calculator">
+        <div class="calculator-form-card">
+            <span class="card-kicker">Set the indices</span>
+            <h2>Choose your parameters</h2>
+            <p class="form-description">The expansion is calculated through third order in eccentricity.</p>
 
-<EditForm Model="@parameters" OnValidSubmit="@HandleValidSubmit">
-    <DataAnnotationsValidator />
-    <ValidationSummary />
-    <p>
-        <label>
-            p:
-            <InputNumber @bind-Value="parameters.p" />
-        </label>
-    </p>
+            <EditForm Model="@parameters" OnValidSubmit="@HandleValidSubmit">
+                <DataAnnotationsValidator />
+                <div class="parameter-fields">
+                    <label class="parameter-field">
+                        <span><em>p</em> <small>0, 1, or 2</small></span>
+                        <InputNumber class="parameter-input" @bind-Value="parameters.p" />
+                        <ValidationMessage For="@(() => parameters.p)" />
+                    </label>
+                    <label class="parameter-field">
+                        <span><em>k</em> <small>integer harmonic index</small></span>
+                        <InputNumber class="parameter-input" @bind-Value="parameters.k" />
+                        <ValidationMessage For="@(() => parameters.k)" />
+                    </label>
+                </div>
+                <button class="button button-primary calculate-button" type="submit">Calculate series <span aria-hidden="true">&rarr;</span></button>
+            </EditForm>
+        </div>
 
-    <p>
-        <label>
-            k:
-            <InputNumber @bind-Value="parameters.k" />
-        </label>
-    </p>
+        <aside class="calculator-context">
+            <span class="context-mark" aria-hidden="true">G</span>
+            <h2>What you’ll get</h2>
+            <p>Three related eccentricity-function series for the selected indices, followed by the matching Hansen coefficient expressions.</p>
+            <div class="context-formula"><em>G<sub>lpq</sub></em> = <em>X<span class="supsub"><sup>−(l+1), l−2p</sup><sub>l−2p+q</sub></span></em></div>
+            <a href="pdf/spheroid.pdf" target="_blank" rel="noopener noreferrer">Background and notation <span aria-hidden="true">&rarr;</span></a>
+        </aside>
+    </section>
 
-    <button type="submit">Submit</button>
-    <br />
-
-</EditForm>
-
-<div hidden="@parameters.IsResultsHidden">
-    @if (dictResult != null)
-    {
-        foreach (var item in dictResult)
+    <section class="results-section" hidden="@parameters.IsResultsHidden" aria-live="polite">
+        @if (dictResult != null)
         {
-            <p />
+            <div class="results-heading">
+                <div>
+                    <span class="eyebrow">Computed output</span>
+                    <h2>Series for <em>p = @parameters.p</em>, <em>k = @parameters.k</em></h2>
+                </div>
+                <span class="order-badge">Through <em>e</em><sup>3</sup></span>
+            </div>
 
-            if (item.Key == Key.k1)
-            {
-                <span>Results for <em>c<sub>@parameters.k<sub>1</sub></sub></em> = </span>
-            }
-            else if (item.Key == Key.k2)
-            {
-                <span>Results for <em>c<sub>@parameters.k<sub>2</sub></sub></em> = </span>
-            }
-            else if (item.Key == Key.Sum)
-            {
-                <span>Results for <em>c<sub>@parameters.k</sub></em> = </span>
-            }
+            <div class="result-grid">
+                @foreach (var item in dictResult)
+                {
+                    <article class="result-card">
+                        <span class="result-label">
+                            @if (item.Key == Key.k1)
+                            {
+                                <span>First coefficient · <em>c<sub>k₁</sub></em></span>
+                            }
+                            else if (item.Key == Key.k2)
+                            {
+                                <span>Second coefficient · <em>c<sub>k₂</sub></em></span>
+                            }
+                            else
+                            {
+                                <span>Combined series · <em>c<sub>k</sub></em></span>
+                            }
+                        </span>
+                        <p class="series-expression"><DisplaySeries Series="item.Value" /></p>
+                    </article>
+                }
+            </div>
 
-            <DisplaySeries Series=item.Value />
-
-        };
-        <p />
-
-        <h2>Hansen Coefficients</h2>
-
-        <p>
-            Hansen eccentricity functions have the notation <em>X<span class="supsub"><sup>n,m</sup><sub>k</sub></span></em>
-            <span> where <em>n=-(l+1)</em> and <em>m=2-2p</em> and <em>k=k</em> as above.</span>
-        </p>
-
-        <p>
-            <span>We also have <em>G<sub>lpq</sub></em></span>
-            <em>= X<span class="supsub"><sup>-(l+1),(l-2p)</sup><sub>(l-2p+q)</sub></span></em>
-        </p>
-
-        var l = 2;
-        var n = -(l + 1);
-        var p = parameters.p;
-        var m = 2 - 2 * p;
-        var k = parameters.k;
-        <p>
-            From the pdf, we have for a given value of <em>p</em>,
-            <span> <em>2*c<sub>k<sub>1</sub></sub> = X<span class="supsub"><sup>@n,m</sup><sub>k</sub></span></em></span>
-            <span>and <em> 2*c<sub>k<sub>2</sub></sub> = X<span class="supsub"><sup>@n,-m</sup><sub>k</sub></span></em></span>
-        </p>
-        <p>So in the case <em>l=@l</em>, <em>p=@p</em> and <em>k=@k</em></p>
-        <span><em>X<span class="supsub"><sup>@n,@m</sup><sub>@k</sub></span></em></span>
-        <span> = <em>2c<sub>@k<sub>1</sub></sub></em> </span>
-        <span> = <em>G<sub>@(l)@(p)@(k-l+2*p)</sub></em> </span>
-        <span> = </span>
-        <DisplaySeries Series=hansen1 />
-
-        <p />
-        <p>
-            <span><em>X<span class="supsub"><sup>@n,-@m</sup><sub>@k</sub></span></em></span>
-            <span> = <em>X<span class="supsub"><sup>@n,@m</sup><sub>-@k</sub></span></em></span>
-            <span> = <em>2c<sub>@k<sub>2</sub></sub></em> </span>
-            <span> = <em>G<sub>@(l)@(p)@(-k-l+2*p)</sub></em> </span>
-            <span> = </span>
-            <DisplaySeries Series=hansen2 />
-        </p>
-    }
+            var l = 2;
+            var n = -(l + 1);
+            var p = parameters.p;
+            var m = 2 - 2 * p;
+            var k = parameters.k;
+            <section class="hansen-section">
+                <div class="results-heading">
+                    <div>
+                        <span class="eyebrow">Equivalent notation</span>
+                        <h2>Hansen coefficients</h2>
+                    </div>
+                </div>
+                <p class="hansen-intro">Using <em>n = −(l + 1)</em>, <em>m = 2 − 2p</em>, and <em>G<sub>lpq</sub> = X<span class="supsub"><sup>−(l+1), l−2p</sup><sub>l−2p+q</sub></span></em>:</p>
+                <div class="hansen-results">
+                    <p><em>X<span class="supsub"><sup>@n,@m</sup><sub>@k</sub></span></em> = 2<em>c<sub>k₁</sub></em> = <em>G<sub>@(l)@(p)@(k-l+2*p)</sub></em> = <DisplaySeries Series="hansen1" /></p>
+                    <p><em>X<span class="supsub"><sup>@n,-@m</sup><sub>@k</sub></span></em> = <em>X<span class="supsub"><sup>@n,@m</sup><sub>-@k</sub></span></em> = 2<em>c<sub>k₂</sub></em> = <em>G<sub>@(l)@(p)@(-k-l+2*p)</sub></em> = <DisplaySeries Series="hansen2" /></p>
+                </div>
+            </section>
+        }
+    </section>
 </div>
 
 @code {
