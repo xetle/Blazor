@@ -38,15 +38,14 @@ var modelChosen;
 var model;
 
 class Model {
-    constructor(GM, a, e, dOmega, displayScaleFactor, skipDays, elapsedTimeAsCenturies, elapsedTimeLabel, isCircularModel) {
+    constructor(GM, a, e, dOmega, displayScaleFactor, skipDays, displayCenturies, isCircularModel) {
         this.a = a; // km - semi major axis
         this.GM = GM; // km^3/day^2
         this.e = e; // eccentricity
         this.dOmega = dOmega; // per day
         this.displayScaleFactor = displayScaleFactor;
         this.skipDays = skipDays;
-        this.elapsedTimeAsCenturies = elapsedTimeAsCenturies;
-        this.elapsedTimeLabel = elapsedTimeLabel;
+        this.displayCenturies = displayCenturies;
 
         this.isCircularModel = isCircularModel;
 
@@ -153,7 +152,7 @@ function startEllipse() {
             canvas_focus_x_coords = centreOfEllipseInCanvas + model.a / model.displayScaleFactor * displayEccentricity;
             canvas_focus_y_coords = centreOfEllipseInCanvas;
 
-            $("#yearsLabel").html(model.elapsedTimeLabel);
+            $("#centuriesRow").prop("hidden", modelChosen !== 'mercury');
             if (modelChosen == 'mercury') {
                 $("#model-note").text("The orbit's shape and marker are exaggerated for visibility; the angle and elapsed time remain at the model's scale. This model includes the Sun's oblateness only, not Mercury's total observed precession; animation advances " + mercuryDaysPerFrame + " simulated days per frame and jumps " + mercurySkipCenturies.toLocaleString() + " centuries after each six orbits.");
             }
@@ -272,8 +271,12 @@ function orbitBody() {
     let sin_f = (Math.sqrt(1 - model.e * model.e) * Math.sin(u)) / (1 - model.e * Math.cos(u));
     let r = model.a * (1 - model.e * model.e) / (1 + model.e * cos_f);
 
-    let elapsed = displayTimeElapsed(daysElapsed, model.elapsedTimeAsCenturies);
-    $("#years").html(elapsed.toLocaleString());
+    let yearsElapsed = displayTimeElapsed(daysElapsed, false);
+    $("#years").html(yearsElapsed.toLocaleString());
+    if (model.displayCenturies) {
+        let centuriesElapsed = displayTimeElapsed(daysElapsed, true);
+        $("#centuries").html(centuriesElapsed.toLocaleString());
+    }
 
     // animate
     ellipse_frame_x = r * cos_f;
@@ -347,7 +350,7 @@ function getMercuryModel() {
 
     let skipDays = daysInAYear * yearsInACentury * mercurySkipCenturies;
 
-    let model = new Model(gm, a, mercuryOrbitalEccentricity, dOmega, (a / 150).toFixed(1), skipDays, true, 'Centuries Elapsed: ', false);
+    let model = new Model(gm, a, mercuryOrbitalEccentricity, dOmega, (a / 150).toFixed(1), skipDays, true, false);
 
     return model;
 }
@@ -355,7 +358,7 @@ function getMercuryModel() {
 function getAnimationModel() {
     // pick numbers to give a "nice" animation
     let dOmega = -0.2 * Math.PI / 360;
-    let model = new Model(3000, 150, 0.7, dOmega, 1, 0, false, 'Years Elapsed: ', false);
+    let model = new Model(3000, 150, 0.7, dOmega, 1, 0, false, false);
 
     return model;
 }
@@ -367,7 +370,7 @@ function getCircleModel() {
     // make the precession the same rate as n
     let dOmega = Math.sqrt(GM / Math.pow(a, 3)); // per day
 
-    let model = new Model(GM, a, 0, dOmega, 1, 0, false, 'Years Elapsed: ', true);
+    let model = new Model(GM, a, 0, dOmega, 1, 0, false, true);
 
     return model;
 }
